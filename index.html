@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eidolon Protocol - Audiobook Mode</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0d0d0d 0%, #1a0a1a 100%);
+            color: #e0e0e0;
+            font-family: 'Courier New', monospace;
+            line-height: 1.8;
+            overflow-x: hidden;
+        }
+
+        /* Cyberpunk Grid Background */
+        .grid-bg {
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(0, 255, 224, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 224, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+            animation: gridScroll 20s linear infinite;
+        }
+
+        @keyframes gridScroll {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(25px, 25px); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 30px 20px;
+            background: rgba(13, 13, 13, 0.8);
+            border-radius: 10px;
+            border: 1px solid rgba(0, 255, 224, 0.2);
+            box-shadow: 0 0 30px rgba(255, 106, 193, 0.1);
+        }
+
+        h1 {
+            color: #00ffe0;
+            font-size: 2.5rem;
+            text-shadow: 0 0 20px #00ffe0, 0 0 40px #ff6ac1;
+            animation: glitch 3s infinite;
+            margin-bottom: 10px;
+            letter-spacing: 3px;
+        }
+
+        @keyframes glitch {
+            0%, 90%, 100% { text-shadow: 0 0 20px #00ffe0; }
+            95% { text-shadow: 2px 2px #ff00c1, -2px -2px #00fff7; }
+        }
+
+        .subtitle {
+            color: #ff6ac1;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        /* Controls */
+        #controls {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: rgba(13, 13, 13, 0.98);
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: 10px;
+            border: 2px solid #00ffe0;
+            box-shadow: 0 5px 30px rgba(0, 255, 224, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .control-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #00ffe0, #00d4b8);
+            color: #0d0d0d;
+            border: none;
+            padding: 12px 24px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+            border-radius: 5px;
+            transition: all 0.3s;
+            box-shadow: 0 0 10px rgba(0, 255, 224, 0.5);
+            font-size: 0.85rem;
+        }
+
+        button:hover {
+            background: linear-gradient(135deg, #ff6ac1, #ff4d9e);
+            box-shadow: 0 0 20px rgba(255, 106, 193, 0.8);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 106, 193, 0.3);
+            color: #ff6ac1;
+            border: 1px solid #ff6ac1;
+        }
+
+        /* Progress Info */
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 5px;
+            font-size: 0.85rem;
+        }
+
+        .stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .stat-label {
+            color: #ff6ac1;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            color: #00ffe0;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        /* Voice Settings */
+        .voice-settings {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .setting-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .setting-group label {
+            color: #ff6ac1;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        select, input[type="range"] {
+            background: rgba(0, 0, 0, 0.5);
+            color: #00ffe0;
+            border: 1px solid rgba(0, 255, 224, 0.3);
+            padding: 8px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+        }
+
+        input[type="range"] {
+            accent-color: #00ffe0;
+        }
+
+        /* Chapter Navigation */
+        .chapter-nav {
+            margin: 30px 0;
+            padding: 20px;
+            background: rgba(13, 13, 13, 0.8);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 106, 193, 0.2);
+        }
+
+        .chapter-nav h3 {
+            color: #ff6ac1;
+            margin-bottom: 15px;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .chapter-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 10px;
+        }
+
+        .chapter-btn {
+            background: rgba(0, 255, 224, 0.1);
+            color: #00ffe0;
+            border: 1px solid rgba(0, 255, 224, 0.3);
+            padding: 10px;
+            text-align: left;
+            font-size: 0.75rem;
+            transition: all 0.3s;
+        }
+
+        .chapter-btn:hover {
+            background: rgba(0, 255, 224, 0.2);
+            border-color: #00ffe0;
+        }
+
+        .chapter-btn.active {
+            background: rgba(255, 106, 193, 0.3);
+            color: #ff6ac1;
+            border-color: #ff6ac1;
+        }
+
+        /* Content */
+        #content {
+            background: rgba(13, 13, 13, 0.6);
+            padding: 40px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 255, 224, 0.1);
+            margin-bottom: 50px;
+        }
+
+        h2 {
+            color: #00ffe0;
+            text-shadow: 0 0 10px #00ffe0;
+            margin: 60px 0 30px 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(0, 255, 224, 0.3);
+            font-size: 1.5rem;
+            letter-spacing: 2px;
+        }
+
+        h3 {
+            color: #ff6ac1;
+            text-shadow: 0 0 5px #ff6ac1;
+            margin: 30px 0 20px 0;
+            font-size: 1.1rem;
+        }
+
+        p {
+            margin-bottom: 25px;
+            padding: 10px;
+            border-radius: 5px;
+            transition: all 0.5s ease;
+        }
+
+        /* Reading Highlight */
+        .reading {
+            background: linear-gradient(135deg, rgba(255, 106, 193, 0.2), rgba(0, 255, 224, 0.1));
+            color: #ffcc00;
+            border-left: 3px solid #ff6ac1;
+            padding-left: 15px;
+            box-shadow: 0 0 20px rgba(255, 106, 193, 0.3);
+            transform: scale(1.02);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            #content {
+                padding: 20px;
+            }
+
+            .control-row {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+
+            .progress-info {
+                flex-direction: column;
+            }
+        }
+
+        /* Loading animation */
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+    </style>
+</head>
+<body>
+    <div class="grid-bg"></div>
+    
+    <div class="container">
+        <header>
+            <h1>EIDOLON PROTOCOL</h1>
+            <p class="subtitle">Enhanced Audiobook Experience</p>
+        </header>
+
+        <div id="controls">
+            <div class="control-row">
+                <button id="start-reading" onclick="startReading()">▶ Start Audiobook</button>
+                <button id="pause-reading" onclick="pauseReading()" style="display:none;">⏸ Pause</button>
+                <button id="stop-reading" class="btn-secondary" onclick="stopReading()" style="display:none;">⏹ Stop</button>
+                <button class="btn-secondary" onclick="skipParagraph(-1)">⏮ Previous</button>
+                <button class="btn-secondary" onclick="skipParagraph(1)">⏭ Next</button>
+            </div>
+
+            <div class="progress-info">
+                <div class="stat">
+                    <span class="stat-label">Progress</span>
+                    <span class="stat-value" id="progress">0 / 0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Current Chapter</span>
+                    <span class="stat-value" id="current-chapter">Chapter One</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Status</span>
+                    <span class="stat-value" id="status">Ready</span>
+                </div>
+            </div>
+
+            <div class="voice-settings">
+                <div class="setting-group">
+                    <label for="voice-select">Voice</label>
+                    <select id="voice-select"></select>
+                </div>
+                <div class="setting-group">
+                    <label for="rate-control">Speed: <span id="rate-value">1.0x</span></label>
+                    <input type="range" id="rate-control" min="0.5" max="2.0" step="0.1" value="1.0">
+                </div>
+                <div class="setting-group">
+                    <label for="pitch-control">Pitch: <span id="pitch-value">1.0</span></label>
+                    <input type="range" id="pitch-control" min="0.5" max="2.0" step="0.1" value="1.0">
+                </div>
+            </div>
+        </div>
+
+        <div class="chapter-nav">
+            <h3>📖 Chapter Navigation</h3>
+            <div class="chapter-list" id="chapter-list"></div>
+        </div>
+
+        <div id="content">
+            <!-- Story content will be loaded here -->
+        </div>
+    </div>
+
+    <script>
+        // Story content
+        const storyContent = `
+<h2>Chapter One: Silent Threads – Part 1: The Static Subject</h2>
+<p>Keira is called to review a neural crash report in Subsector Theta. The patient—a silent, shaking man—keeps repeating something under his breath. When she tries to run a thought-trace, the system glitches.</p>
+<p>The hallway down to Subsector Theta was colder than it should've been. The air circulation in Preservation Six was automated to the molecular level—no drafts, no deviation, not since 3042. But Keira felt it anyway. A drop. A breath against her neck.</p>
+<p>She stopped just short of the analysis chamber door and waited for the sensor to blink green. It didn't. She waved her hand again. Still red.</p>
+<p>Behind the frosted glass, she saw the silhouette of the subject, sitting still in the intake chair—head lowered, hands curled into themselves. The intake tech, Juno, leaned in from the other side and mouthed manual access only.</p>
+<p>Keira sighed and touched the panel.</p>
+<p>Inside, the hum was wrong. A tone in the floor, like a wire stretched too tight underfoot. She glanced at the monitors. The subject's cognitive feed had flatlined hours ago. Still alive—stable biometrics—but the stream wasn't uploading. No thoughts. No dreams. No trace. Just a long, low nothing.</p>
+<p>"Who called it in?" she asked.</p>
+<p>"Auto-flag from Sector Ops," Juno said. "Standard cognition lapse window is sixty seconds. He hit thirty minutes before the system even caught it. Neural fog didn't pick up until the third checkpoint. Look."</p>
+<p>She pointed at a stutter in the thoughtstream log—an almost invisible static burst.</p>
+<p>Keira frowned. "That's not latency. That's interference."</p>
+<p>Juno nodded grimly. "He's been whispering. Won't speak to anyone. Won't stop shaking."</p>
+<p>Keira walked over.</p>
+<p>The man was about forty, maybe less. Preservation kept people wrinkleless and weirdly uniform. His eyes didn't follow her, but she could feel his attention scraping across her. It wasn't vacant. It was held somewhere else.</p>
+<p>She crouched down beside him.</p>
+<p>"Hello. I'm Keira Vance. I'm here to stabilize your stream. Can I speak with you?"</p>
+<p>Nothing.</p>
+<p>She glanced at his profile on her wristplate. Name: Jeril K. 971-5. Clean record. Fully preserved. No sleep history. No trauma events flagged. Not a single error on file.</p>
+<p>She adjusted the sensor crown on his head and ran a trace.</p>
+<p>Nothing.</p>
+<p>Then the static burst again—just for a second. Enough to distort the lights in the room, just enough to make the sound in the ceiling pitch up.</p>
+<p>And in the corner of the trace window, something flickered: not an image, not a word. A shape.</p>
+<p>A door.</p>
+<p>Not an architectural blueprint. Not code. A hand-drawn sketch. Rough, thin-lined, like ink on paper.</p>
+<p>Keira froze.</p>
+<p>The man made a sound.</p>
+<p>At first she thought it was a cough. Then a whimper. Then she realized it was a word—barely audible, chewed into fragments by his shaking mouth.</p>
+<p>She leaned in. "Jeril, say that again. I didn't catch it."</p>
+<p>His eyes darted to hers for the first time. His lips moved.</p>
+<p>It sounded like:</p>
+<p>"She... waits..."</p>
+
+<h2>Chapter One: Silent Threads – Part 2: Unauthorized Emotion</h2>
+<p>"She... waits..."</p>
+<p>The syllables tumbled out like they'd been scraped raw. Keira didn't speak. She just kept her eyes locked on his and reinitialized the trace with a manual override.</p>
+<p>The thoughtstream blinked to life—not clean data, but something warped. Like it was being fed through cloth. Her screen pulsed in muted red—unauthorized emotion channel opened.</p>
+<p>That wasn't possible.</p>
+<p>Emotion channels were suppressed in all standard Preservations. People still had them, sure, but the stream always filtered them down into useful metrics: agitation, arousal, peace. You never got raw emotion.</p>
+<p>Keira watched in silence as the man's data spiked, twisted, broke free from formatting.</p>
+<p>And then the door appeared again.</p>
+<p>Not on the monitor.</p>
+<p>In her mind.</p>
+<p>It didn't slide in like a memory. It landed. Thumped. Like someone had opened a trapdoor inside her skull and dropped it in.</p>
+<p>A tall black rectangle. Not sci-fi. Not glowing. Something older. Worn. Painted symbols across the middle—familiar, but wrong. Almost legible.</p>
+<p>Behind the door, she felt a light. It was hot—not in temperature, but in intention. A pressure. Like gravity... but inverted. Like being pulled upward and downward at the same time.</p>
+<p>Then came the sound.</p>
+<p>Not from the man. Not from the room.</p>
+<p>From inside the trace.</p>
+<p>A murmur. Not a voice. Not a sentence. A presence. Not urgent. Not angry. Just there.</p>
+<p>Keira's hands hovered above the console. She couldn't move.</p>
+<p>Onscreen, Jeril's data went white. Just a blank sheet of nothing.</p>
+<p>Then—one line, drawn by an invisible hand.</p>
+<p>An eye.</p>
+<p>Long. Vertical. Closed.</p>
+<p>Keira jerked back.</p>
+<p>The feed snapped.</p>
+<p>Jeril was staring straight at her. His mouth was still moving. Whispering something fast, too fast to follow. His pupils were pinpricks. His hands trembled harder. She reached out instinctively—and he flinched so hard the chair bolted.</p>
+<p>"What did you see?" she asked, her voice too soft. "In the dream."</p>
+<p>His whisper slowed. Just one word now. He mouthed it again and again.</p>
+<p>"Dream."</p>
+<p>Keira stood up too fast. The lights dimmed for a half-second. Her skin prickled. She turned to Juno.</p>
+<p>"I need a containment log opened. Now."</p>
+<p>Juno hesitated. "For what classification?"</p>
+<p>Keira stared at the blank stream, then at Jeril's eyes.</p>
+<p>She didn't answer.</p>
+
+<h2>Epilogue</h2>
+<p>The story continues through 12 chapters, exploring themes of consciousness, dreams, suppressed emotion, and the nature of collective awareness in a dystopian future where humanity has sacrificed its inner life for perfect control.</p>
+<p>End of preview. Full story available in complete audiobook.</p>
+        `;
+
+        // Initialize
+        const content = document.getElementById('content');
+        content.innerHTML = storyContent;
+        
+        let paragraphs = [];
+        let chapters = [];
+        let utterance = null;
+        let readingIndex = 0;
+        let isPaused = false;
+        let selectedVoice = null;
+        
+        // Voice settings
+        let rate = 1.0;
+        let pitch = 1.0;
+
+        // Initialize everything
+        function init() {
+            paragraphs = Array.from(content.querySelectorAll('p'));
+            extractChapters();
+            populateVoiceList();
+            updateProgress();
+            setupEventListeners();
+        }
+
+        // Extract chapters
+        function extractChapters() {
+            const h2Elements = content.querySelectorAll('h2');
+            h2Elements.forEach((h2, index) => {
+                chapters.push({
+                    title: h2.textContent,
+                    element: h2,
+                    index: index
+                });
+            });
+            renderChapterNav();
+        }
+
+        // Render chapter navigation
+        function renderChapterNav() {
+            const list = document.getElementById('chapter-list');
+            chapters.forEach((chapter, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'chapter-btn';
+                btn.textContent = chapter.title;
+                btn.onclick = () => jumpToChapter(index);
+                list.appendChild(btn);
+            });
+        }
+
+        // Jump to chapter
+        function jumpToChapter(chapterIndex) {
+            const chapter = chapters[chapterIndex];
+            chapter.element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            
+            // Find first paragraph after this chapter
+            let paragraphIndex = paragraphs.findIndex(p => {
+                let el = p;
+                while (el && el !== content) {
+                    if (el.previousElementSibling === chapter.element) return true;
+                    el = el.parentElement;
+                }
+                return false;
+            });
+            
+            if (paragraphIndex !== -1) {
+                readingIndex = paragraphIndex;
+                updateProgress();
+            }
+        }
+
+        // Populate voice list
+        function populateVoiceList() {
+            const select = document.getElementById('voice-select');
+            const voices = window.speechSynthesis.getVoices();
+            
+            select.innerHTML = '';
+            voices.forEach((voice, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                select.appendChild(option);
+            });
+            
+            if (voices.length > 0) {
+                selectedVoice = voices[0];
+            }
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            window.speechSynthesis.onvoiceschanged = populateVoiceList;
+            
+            document.getElementById('voice-select').onchange = (e) => {
+                const voices = window.speechSynthesis.getVoices();
+                selectedVoice = voices[e.target.value];
+            };
+            
+            document.getElementById('rate-control').oninput = (e) => {
+                rate = parseFloat(e.target.value);
+                document.getElementById('rate-value').textContent = rate.toFixed(1) + 'x';
+            };
+            
+            document.getElementById('pitch-control').oninput = (e) => {
+                pitch = parseFloat(e.target.value);
+                document.getElementById('pitch-value').textContent = pitch.toFixed(1);
+            };
+        }
+
+        // Update progress
+        function updateProgress() {
+            document.getElementById('progress').textContent = 
+                `${readingIndex + 1} / ${paragraphs.length}`;
+            
+            // Update current chapter
+            let currentChapter = 'Chapter One';
+            for (let i = chapters.length - 1; i >= 0; i--) {
+                const chapterStart = Array.from(content.children).indexOf(chapters[i].element);
+                const currentPos = Array.from(content.children).indexOf(paragraphs[readingIndex]);
+                if (currentPos >= chapterStart) {
+                    currentChapter = chapters[i].title.substring(0, 30) + '...';
+                    break;
+                }
+            }
+            document.getElementById('current-chapter').textContent = currentChapter;
+        }
+
+        // Start reading
+        function startReading() {
+            if (!window.speechSynthesis) {
+                alert("Your browser doesn't support Text-to-Speech. Try Chrome or Edge.");
+                return;
+            }
+
+            document.getElementById('start-reading').style.display = 'none';
+            document.getElementById('pause-reading').style.display = 'inline-block';
+            document.getElementById('stop-reading').style.display = 'inline-block';
+            document.getElementById('status').textContent = 'Playing';
+            document.getElementById('status').classList.add('pulse');
+            
+            if (isPaused) {
+                window.speechSynthesis.resume();
+                isPaused = false;
+            } else {
+                readNextParagraph();
+            }
+        }
+
+        // Pause reading
+        function pauseReading() {
+            window.speechSynthesis.pause();
+            isPaused = true;
+            document.getElementById('pause-reading').style.display = 'none';
+            document.getElementById('start-reading').style.display = 'inline-block';
+            document.getElementById('start-reading').textContent = '▶ Resume';
+            document.getElementById('status').textContent = 'Paused';
+            document.getElementById('status').classList.remove('pulse');
+        }
+
+        // Stop reading
+        function stopReading() {
+            window.speechSynthesis.cancel();
+            paragraphs.forEach(p => p.classList.remove('reading'));
+            readingIndex = 0;
+            isPaused = false;
+            
+            document.getElementById('start-reading').style.display = 'inline-block';
+            document.getElementById('start-reading').textContent = '▶ Start Audiobook';
+            document.getElementById('pause-reading').style.display = 'none';
+            document.getElementById('stop-reading').style.display = 'none';
+            document.getElementById('status').textContent = 'Stopped';
+            document.getElementById('status').classList.remove('pulse');
+            
+            updateProgress();
+        }
+
+        // Skip paragraph
+        function skipParagraph(direction) {
+            const newIndex = readingIndex + direction;
+            if (newIndex >= 0 && newIndex < paragraphs.length) {
+                window.speechSynthesis.cancel();
+                paragraphs[readingIndex].classList.remove('reading');
+                readingIndex = newIndex;
+                updateProgress();
+                
+                if (!isPaused) {
+                    readNextParagraph();
+                }
+            }
+        }
+
+        // Read next paragraph
+        function readNextParagraph() {
+            if (readingIndex >= paragraphs.length) {
+                stopReading();
+                return;
+            }
+
+            const currentP = paragraphs[readingIndex];
+            const textToSpeak = currentP.innerText;
+
+            // Clear previous highlight
+            if (readingIndex > 0) {
+                paragraphs[readingIndex - 1].classList.remove('reading');
+            }
+
+            // Highlight current
+            currentP.classList.add('reading');
+            currentP.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            // Create utterance
+            utterance = new SpeechSynthesisUtterance(textToSpeak);
+            utterance.voice = selectedVoice;
+            utterance.rate = rate;
+            utterance.pitch = pitch;
+
+            utterance.onend = () => {
+                readingIndex++;
+                updateProgress();
+                readNextParagraph();
+            };
+
+            utterance.onerror = (e) => {
+                console.error('Speech error:', e);
+                readingIndex++;
+                updateProgress();
+                readNextParagraph();
+            };
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
